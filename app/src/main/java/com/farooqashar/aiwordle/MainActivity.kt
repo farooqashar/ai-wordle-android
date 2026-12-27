@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -138,9 +139,10 @@ private fun WordleApp(game: GameViewModel, share: (String) -> Unit) {
     val answer = game.answer
     val mode = game.mode
     val roundKey = "$mode:${game.date}:${answer.word}"
-    var overlay by rememberSaveable(roundKey) {
-        mutableStateOf(if (round.status == GameStatus.PLAYING) null else Overlay.RESULT)
+    var overlay by key(roundKey) {
+        rememberSaveable { mutableStateOf(if (round.status == GameStatus.PLAYING) null else Overlay.RESULT) }
     }
+    val activeOverlay = overlay.takeUnless { it == Overlay.RESULT && round.status == GameStatus.PLAYING }
     var revealing by remember(roundKey) { mutableStateOf<Int?>(null) }
     var feedback by remember(roundKey) { mutableStateOf<String?>(null) }
     var shake by remember(roundKey) { mutableIntStateOf(0) }
@@ -156,8 +158,8 @@ private fun WordleApp(game: GameViewModel, share: (String) -> Unit) {
             delay(1000L - current.nano / 1_000_000)
         }
     }
-    LaunchedEffect(overlay) {
-        if (overlay == null) focus.requestFocus()
+    LaunchedEffect(activeOverlay) {
+        if (activeOverlay == null) focus.requestFocus()
     }
     LaunchedEffect(revealing) {
         if (revealing != null) {
@@ -234,7 +236,7 @@ private fun WordleApp(game: GameViewModel, share: (String) -> Unit) {
                 .focusRequester(focus)
                 .onPreviewKeyEvent { event ->
                     val key = event.nativeKeyEvent
-                    if (overlay != null || !canType || key.action != KeyEvent.ACTION_DOWN ||
+                    if (activeOverlay != null || !canType || key.action != KeyEvent.ACTION_DOWN ||
                         key.isCtrlPressed || key.isAltPressed || key.isMetaPressed
                     ) return@onPreviewKeyEvent false
                     val value = when (key.keyCode) {
@@ -300,7 +302,7 @@ private fun WordleApp(game: GameViewModel, share: (String) -> Unit) {
     }
 
     val dismiss = { overlay = null }
-    when (overlay) {
+    when (activeOverlay) {
         Overlay.RESULT -> ResultDialog(
             answer, round, mode, game.dailyNumber, game.stats, game.date, now, dismiss,
             onShare = { share(round.share(answer.word, if (mode == GameMode.DAILY) "#${game.dailyNumber}" else "Practice")) },
