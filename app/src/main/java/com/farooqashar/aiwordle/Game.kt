@@ -103,6 +103,24 @@ data class DailyStats(
     }
 }
 
+internal data class Save(
+    val date: LocalDate,
+    val round: Round = Round(),
+    val stats: DailyStats = DailyStats(),
+    val unlocked: Set<String> = emptySet(),
+    val lastCompletedDate: LocalDate? = null
+) {
+    fun advanceTo(today: LocalDate): Save =
+        if (today.isAfter(date)) copy(date = today, round = Round(), stats = stats.onDate(today)) else this
+
+    fun recordDailyRound(next: Round): Save {
+        if (next.status == GameStatus.PLAYING || lastCompletedDate?.isBefore(date) == false) {
+            return copy(round = next)
+        }
+        return copy(round = next, stats = stats.record(date, next), lastCompletedDate = date)
+    }
+}
+
 data class VocabularyEntry(
     val word: String,
     val topic: String,

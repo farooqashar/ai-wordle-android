@@ -302,7 +302,7 @@ private fun WordleApp(game: GameViewModel, share: (String) -> Unit) {
     val dismiss = { overlay = null }
     when (overlay) {
         Overlay.RESULT -> ResultDialog(
-            answer, round, mode, game.dailyNumber, game.stats, now, dismiss,
+            answer, round, mode, game.dailyNumber, game.stats, game.date, now, dismiss,
             onShare = { share(round.share(answer.word, if (mode == GameMode.DAILY) "#${game.dailyNumber}" else "Practice")) },
             onNext = {
                 dismiss()

@@ -40,13 +40,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.time.Duration
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.Locale
 
 @Composable
 internal fun ResultDialog(
     answer: VocabularyEntry, round: Round, mode: GameMode, number: Long, stats: DailyStats,
-    now: ZonedDateTime, dismiss: () -> Unit, onShare: () -> Unit, onNext: () -> Unit
+    dailyDate: LocalDate, now: ZonedDateTime, dismiss: () -> Unit, onShare: () -> Unit, onNext: () -> Unit
 ) {
     val won = round.status == GameStatus.WON
     val label = if (mode == GameMode.DAILY) "DAILY #$number · COMPLETE" else "PRACTICE · COMPLETE"
@@ -63,7 +64,7 @@ internal fun ResultDialog(
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Next daily puzzle", color = Muted, style = MaterialTheme.typography.labelMedium)
-                val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+                val midnight = maxOf(dailyDate, now.toLocalDate()).plusDays(1).atStartOfDay(now.zone)
                 val seconds = Duration.between(now, midnight).seconds.coerceAtLeast(0)
                 Text(
                     String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60),

@@ -10,13 +10,6 @@ import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 
-private data class Save(
-    val date: LocalDate,
-    val round: Round = Round(),
-    val stats: DailyStats = DailyStats(),
-    val unlocked: Set<String> = emptySet()
-)
-
 private class GameStore(private val preferences: SharedPreferences) {
     fun load(today: LocalDate): Save {
         val raw = preferences.getString("game", null) ?: return Save(today)
@@ -25,22 +18,28 @@ private class GameStore(private val preferences: SharedPreferences) {
             val round = json.getJSONObject("round")
             val stats = json.getJSONObject("stats")
             val distribution = stats.getJSONArray("guessDistribution")
+            val date = LocalDate.parse(json.getString("date"))
+            val status = GameStatus.valueOf(round.getString("status"))
+            val lastWonDate = stats.optString("lastWonDate").takeIf(String::isNotEmpty)?.let(LocalDate::parse)
+            val lastCompletedDate = json.optString("lastCompletedDate").takeIf(String::isNotEmpty)
+                ?.let(LocalDate::parse) ?: if (status == GameStatus.PLAYING) lastWonDate else date
             Save(
-                date = LocalDate.parse(json.getString("date")),
+                date = date,
                 round = Round(
                     guesses = round.getJSONArray("guesses").strings(),
                     draft = round.getString("draft"),
-                    status = GameStatus.valueOf(round.getString("status"))
+                    status = status
                 ),
                 stats = DailyStats(
                     played = stats.getInt("played"),
                     won = stats.getInt("won"),
                     currentStreak = stats.getInt("currentStreak"),
                     maxStreak = stats.getInt("maxStreak"),
-                    lastWonDate = stats.optString("lastWonDate").takeIf(String::isNotEmpty)?.let(LocalDate::parse),
+                    lastWonDate = lastWonDate,
                     guessDistribution = List(MAX_GUESSES) { distribution.getInt(it) }
                 ),
-                unlocked = json.getJSONArray("unlocked").strings().toSet()
+                unlocked = json.getJSONArray("unlocked").strings().toSet(),
+                lastCompletedDate = lastCompletedDate
             )
         }.getOrElse { Save(today) }
     }
@@ -49,6 +48,7 @@ private class GameStore(private val preferences: SharedPreferences) {
         val (date, round, stats, unlocked) = save
         val json = JSONObject()
             .put("date", date.toString())
+            .put("lastCompletedDate", save.lastCompletedDate?.toString().orEmpty())
             .put("round", JSONObject()
                 .put("guesses", JSONArray(round.guesses))
                 .put("draft", round.draft)
@@ -99,7 +99,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshDate(today: LocalDate = LocalDate.now()) {
-        if (today != date) updateSaved(saved.copy(date = today, round = Round(), stats = stats.onDate(today)))
+        val next = saved.advanceTo(today)
+        if (next !== saved) updateSaved(next)
     }
 
     fun selectMode(next: GameMode) {
@@ -145,7 +146,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val finished = next.status != GameStatus.PLAYING
             val unlocked = if (finished) saved.unlocked + answer.word else saved.unlocked
             if (mode == GameMode.DAILY) {
-                updateSaved(saved.copy(round = next, stats = stats.record(date, next), unlocked = unlocked))
+                updateSaved(saved.recordDailyRound(next).copy(unlocked = unlocked))
             } else {
                 practice = next
                 if (unlocked != saved.unlocked) updateSaved(saved.copy(unlocked = unlocked))
