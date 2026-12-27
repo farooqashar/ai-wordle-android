@@ -63,7 +63,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -234,17 +234,17 @@ private fun WordleApp(game: GameViewModel, share: (String) -> Unit) {
                 .widthIn(max = if (wide) 900.dp else 520.dp)
                 .fillMaxWidth()
                 .focusRequester(focus)
-                .onPreviewKeyEvent { event ->
+                .onKeyEvent { event ->
                     val key = event.nativeKeyEvent
                     if (activeOverlay != null || !canType || key.action != KeyEvent.ACTION_DOWN ||
                         key.isCtrlPressed || key.isAltPressed || key.isMetaPressed
-                    ) return@onPreviewKeyEvent false
+                    ) return@onKeyEvent false
                     val value = when (key.keyCode) {
                         KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> "ENTER"
                         KeyEvent.KEYCODE_DEL -> "⌫"
                         in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z ->
                             ('A' + (key.keyCode - KeyEvent.KEYCODE_A)).toString()
-                        else -> return@onPreviewKeyEvent false
+                        else -> return@onKeyEvent false
                     }
                     if (key.repeatCount == 0 || value == "⌫") handleKey(value)
                     true
