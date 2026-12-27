@@ -46,7 +46,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -139,8 +138,8 @@ private fun WordleApp(game: GameViewModel, share: (String) -> Unit) {
     val answer = game.answer
     val mode = game.mode
     val roundKey = "$mode:${game.date}:${answer.word}"
-    var overlay by key(roundKey) {
-        rememberSaveable { mutableStateOf(if (round.status == GameStatus.PLAYING) null else Overlay.RESULT) }
+    var overlay by rememberSaveable(roundKey) {
+        mutableStateOf(if (round.status == GameStatus.PLAYING) null else Overlay.RESULT)
     }
     val activeOverlay = overlay.takeUnless { it == Overlay.RESULT && round.status == GameStatus.PLAYING }
     var revealing by remember(roundKey) { mutableStateOf<Int?>(null) }
